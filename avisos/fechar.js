@@ -31,20 +31,21 @@ async function fechar({ db, messaging, agendaDir, simular, log = console.log, ag
   if (i < 0) { log('Nenhuma corrida com palpites abertos.'); return saida; }
   const r = races[i];
 
-  const rounds = await calendario(y, agendaDir);
-  if (!rounds) { log('Sem calendario: nada feito.'); return saida; }
-  const x = casar(rounds, races, i), tl1 = x && primeiroTreino(x);
-  if (!tl1) { log('Nao achei o 1o treino de ' + r.n + ': nada feito.'); return saida; }
-  if (agora() - tl1 > 2 * 24 * 60 * MIN) { log('O 1o treino de ' + r.n + ' foi ha mais de 2 dias: nada feito (encerre pelo botao).'); return saida; }
-  const T = new Date(tl1.getTime() - ANTES);
-
   const raceRef = db.doc('temporadas/' + y + '/corridas/' + r.id), fmRef = db.doc('fechamentos/' + y + '_' + r.id);
   const f = (await fmRef.get()).data() || {};
+  const rounds = await calendario(y, agendaDir);
+  const x = rounds && casar(rounds, races, i), tl1 = x && primeiroTreino(x);
+  let T;
+  if (tl1) T = new Date(tl1.getTime() - ANTES);
+  else if (f.em && f.em.toDate) { T = f.em.toDate(); log('Calendario indisponivel agora: usando a hora de encerramento ja gravada (' + T.toISOString() + ').'); }
+  else { log(rounds ? 'Nao achei o 1o treino de ' + r.n + ': nada feito.' : 'Sem calendario: nada feito.'); return saida; }
+  if (agora() - T > 2 * 24 * 60 * MIN) { log('O 1o treino de ' + r.n + ' foi ha mais de 2 dias: nada feito (encerre pelo botao).'); return saida; }
+
   if (f.reaberto) { log('O admin reabriu ' + r.n + ': o automatico nao mexe mais nela.'); return saida; }
   if (f.feito) { log(r.n + ' ja foi encerrada automaticamente.'); return saida; }
 
   // grava a hora do encerramento (a trava das regras do Firebase usa isso)
-  if (!f.em || f.em.toMillis() !== T.getTime()) { await fmRef.set({ em: Timestamp.fromDate(T) }, { merge: true }); log('Hora de encerramento gravada: ' + r.n + ' as ' + T.toISOString()); }
+  if (tl1 && (!f.em || f.em.toMillis() !== T.getTime())) { await fmRef.set({ em: Timestamp.fromDate(T) }, { merge: true }); log('Hora de encerramento gravada: ' + r.n + ' as ' + T.toISOString()); }
 
   if (T - agora() > ESPERA_MAX) { log('Ainda falta mais de 120 min para o encerramento de ' + r.n + ' (' + T.toISOString() + ').' + (T - agora() <= 36 * 60 * MIN ? ' [REARMAR]' : '')); return saida; } // [REARMAR] = o workflow continua vigiando de 4 em 4 min (o agendamento do GitHub falha por horas)
 

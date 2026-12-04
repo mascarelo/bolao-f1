@@ -30,7 +30,11 @@ function primeiroTreino(x) {
 }
 async function calendario(y, agendaDir) {
   if (agendaDir) { try { return JSON.parse(fs.readFileSync(agendaDir + '/jolpica_' + y + '.json', 'utf8')).MRData.RaceTable.Races; } catch (_) { return null; } }
-  try { const r = await fetch('https://api.jolpi.ca/ergast/f1/' + y + '.json?limit=100'); if (!r.ok) return null; return (await r.json()).MRData.RaceTable.Races; } catch (_) { return null; }
+  for (let k = 0; k < 3; k++) { // o Jolpica falha de vez em quando: tenta ate 3 vezes
+    try { const r = await fetch('https://api.jolpi.ca/ergast/f1/' + y + '.json?limit=100', { signal: AbortSignal.timeout(15000) }); if (r.ok) { const R = (await r.json()).MRData.RaceTable.Races; if (Array.isArray(R) && R.length) return R; } } catch (_) { /* tenta de novo */ }
+    if (k < 2) await new Promise((ok) => setTimeout(ok, 4000 * (k + 1)));
+  }
+  return null;
 }
 const chave = (...p) => p.join('_').replace(/[^A-Za-z0-9_]/g, '_');
 const brData = (d) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });

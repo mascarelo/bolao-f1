@@ -29,9 +29,11 @@ jobs:
           # este processo fica vigiando (confere de 4 em 4 min) e, ao chegar perto do limite de tempo, chama o proximo (revezamento).
           fim=$((SECONDS + 12000)); rearmar=0
           while true; do
-            out=$(GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node avisos/fechar.js 2>&1) || true
+            st=0; out=$(GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" node avisos/fechar.js 2>&1) || st=$?
             echo "$out"
-            if echo "$out" | grep -q 'REARMAR'; then rearmar=1; else rearmar=0; break; fi
+            # erro passageiro (ex.: Firebase fora do ar): tenta de novo em 4 min, sem derrubar o revezamento
+            if [ "$st" != "0" ]; then echo "Deu erro; tentando de novo."; rearmar=1;
+            elif echo "$out" | grep -q 'REARMAR'; then rearmar=1; else rearmar=0; break; fi
             if [ "$SECONDS" -ge "$fim" ]; then break; fi
             sleep 240
           done
