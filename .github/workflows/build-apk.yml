@@ -246,6 +246,18 @@ jobs:
               }
 
               @PluginMethod
+              public void salvarCampeao(PluginCall call) {
+                  String nome = call.getString("nome");
+                  Integer ano = call.getInt("ano");
+                  if (nome == null || nome.isEmpty() || ano == null) { call.reject("Dados do campeão incompletos"); return; }
+                  Integer pts = call.getInt("pontos");
+                  getContext().getSharedPreferences("bolao_widget", android.content.Context.MODE_PRIVATE).edit()
+                      .putString("camp_nome", nome).putInt("camp_ano", ano).putInt("camp_pts", pts == null ? 0 : pts)
+                      .putBoolean("camp_emp", Boolean.TRUE.equals(call.getBoolean("empate"))).apply();
+                  call.resolve();
+              }
+
+              @PluginMethod
               public void instalar(PluginCall call) {
                   try {
                       File f = arquivo();
@@ -353,6 +365,7 @@ jobs:
                   '                <category android:name="android.intent.category.DEFAULT" />\n'
                   '                <category android:name="android.intent.category.BROWSABLE" />\n'
                   '                <data android:scheme="bolaof1" android:host="palpites" />\n'
+                  '                <data android:scheme="bolaof1" android:host="campeoes" />\n'
                   '            </intent-filter>\n')
           if 'bolaof1' not in s:
               i = s.index('</activity>')

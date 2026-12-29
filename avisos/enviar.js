@@ -157,6 +157,20 @@ async function rodar({ db, messaging, agora, simular, agendaDir, log = console.l
       await marcar([k]);
     }
   }
+  // 2b) campeao da temporada: um aviso so, quando a ultima corrida e apurada. So vale a partir de 2027
+  //     (a temporada de 2026 ja tinha acabado antes do aviso existir: ela so e anotada, sem enviar nada)
+  const validas = races.filter((r) => r.st !== 'x');
+  if (validas.length && validas.every(done)) {
+    const kc = chave('camp', y);
+    if (!enviados[kc]) {
+      const ranking = pessoas.map((p) => ({ n: p.n, t: tot[p.id] })).sort((a, b) => b.t - a.t);
+      if (+y >= 2027 && ranking.length && ranking[0].t > 0) {
+        const w = ranking.filter((x) => x.t === ranking[0].t), nomes = w.map((x) => x.n).join(' e ');
+        await enviar(com('res').map((d) => d.token), w.length > 1 ? { title: '🏆 Campeões do bolão ' + y, body: nomes + ' empataram no topo com ' + plural(ranking[0].t, 'ponto', 'pontos') + '.' } : { title: '🏆 Campeão do bolão ' + y, body: nomes + ' é o campeão de ' + y + ' com ' + plural(ranking[0].t, 'ponto', 'pontos') + '.' }, 'camp ' + y);
+      }
+      await marcar([kc]);
+    }
+  }
   // 3) lembretes de palpite (15h e 8h: so quem nao enviou nada ("Falta seu palpite") ou salvou incompleto ("Seu palpite esta incompleto");
   //    1h: TODOS que ativaram, inclusive quem ja esta completo)
   const abertas = races.map((r, i) => [r, i]).filter(([r]) => !r.palpitesEncerrados && r.st !== 'x');

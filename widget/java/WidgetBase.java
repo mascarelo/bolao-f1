@@ -32,6 +32,28 @@ public abstract class WidgetBase extends AppWidgetProvider {
         return new int[] { w > 0 ? w : 250, h > 0 ? h : 120 };
     }
 
+    /** Campeão guardado pelo app (entre uma temporada e outra o widget mostra ele). Null se não houver. */
+    static String[] campeao(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences(WidgetDados.PREFS, Context.MODE_PRIVATE);
+        String n = p.getString("camp_nome", null);
+        if (n == null) return null;
+        return new String[] { n, String.valueOf(p.getInt("camp_ano", 0)), String.valueOf(p.getInt("camp_pts", 0)), p.getBoolean("camp_emp", false) ? "1" : "0" };
+    }
+
+    void desenharCampeao(Context c, AppWidgetManager m, int id, String[] k, int w, int h) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_campeao);
+        float esc = Math.max(0.6f, Math.min(1.7f, Math.min(w / 200f, h / 130f)));
+        v.setTextViewText(R.id.cp_k, ("1".equals(k[3]) ? "CAMPEÕES DO BOLÃO " : "CAMPEÃO DO BOLÃO ") + k[1]);
+        v.setTextViewText(R.id.cp_n, k[0]);
+        v.setTextViewText(R.id.cp_s, k[2] + " pontos");
+        tam(v, R.id.cp_k, 11 * esc); tam(v, R.id.cp_t, 40 * esc); tam(v, R.id.cp_n, 22 * esc); tam(v, R.id.cp_s, 12 * esc);
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("bolaof1://campeoes"));
+        i.setPackage(c.getPackageName());
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        v.setOnClickPendingIntent(R.id.wg_root, PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        m.updateAppWidget(id, v);
+    }
+
     void desenhar(Context c, AppWidgetManager m, int id, boolean rede) {
         int[] t = tamanho(m, id);
         boolean vert = t[0] < 1.35f * t[1]; // mais alto que largo: título em cima e linhas embaixo
@@ -39,6 +61,12 @@ public abstract class WidgetBase extends AppWidgetProvider {
         long agora = System.currentTimeMillis();
         WidgetDados.Gp g = null;
         try { g = WidgetDados.proximo(c, agora, rede); } catch (Exception e) { /* mostra aviso abaixo */ }
+        // entre uma temporada e outra (sem GP, ou o próximo está a mais de 30 dias): mostra o campeão do bolão
+        String[] camp = campeao(c);
+        if (camp != null && (g == null || (g.corrida - agora > 30L * 86400000L && g.ano > 0 && String.valueOf(g.ano - 1).equals(camp[1])))) {
+            desenharCampeao(c, m, id, camp, t[0], t[1]);
+            return;
+        }
         float esc = escala(t[0], t[1], vert, g);
 
         // esconde partes quando o widget fica pequeno
