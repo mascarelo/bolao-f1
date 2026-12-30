@@ -32,21 +32,49 @@ public abstract class WidgetBase extends AppWidgetProvider {
         return new int[] { w > 0 ? w : 250, h > 0 ? h : 120 };
     }
 
-    /** Campeão guardado pelo app (entre uma temporada e outra o widget mostra ele). Null se não houver. */
+    /** Pódio guardado pelo app (entre uma temporada e outra o widget mostra ele). Null se não houver. */
     static String[] campeao(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences(WidgetDados.PREFS, Context.MODE_PRIVATE);
         String n = p.getString("camp_nome", null);
         if (n == null) return null;
-        return new String[] { n, String.valueOf(p.getInt("camp_ano", 0)), String.valueOf(p.getInt("camp_pts", 0)), p.getBoolean("camp_emp", false) ? "1" : "0" };
+        return new String[] { n, String.valueOf(p.getInt("camp_ano", 0)), String.valueOf(p.getInt("camp_pts", 0)), p.getBoolean("camp_emp", false) ? "1" : "0", p.getString("camp_podio", "[]") };
     }
 
     void desenharCampeao(Context c, AppWidgetManager m, int id, String[] k, int w, int h) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_campeao);
-        float esc = Math.max(0.6f, Math.min(1.7f, Math.min(w / 200f, h / 130f)));
-        v.setTextViewText(R.id.cp_k, ("1".equals(k[3]) ? "CAMPEÕES DO BOLÃO " : "CAMPEÃO DO BOLÃO ") + k[1]);
-        v.setTextViewText(R.id.cp_n, k[0]);
-        v.setTextViewText(R.id.cp_s, k[2] + " pontos");
-        tam(v, R.id.cp_k, 11 * esc); tam(v, R.id.cp_t, 40 * esc); tam(v, R.id.cp_n, 22 * esc); tam(v, R.id.cp_s, 12 * esc);
+        boolean vert = w < 1.35f * h;
+        RemoteViews v = new RemoteViews(c.getPackageName(), vert ? R.layout.widget_campeao : R.layout.widget_campeao_h);
+        float esc = Math.max(0.7f, Math.min(1.5f, Math.min(w / (vert ? 200f : 300f), h / (vert ? 200f : 150f))));
+        boolean emp = "1".equals(k[3]);
+        v.setTextViewText(R.id.cp_k, (emp ? "Campeões do bolão " : "Campeão do bolão ") + k[1]);
+        v.setTextViewText(R.id.cp_s, "🏆 " + k[0] + " · " + k[2] + " pontos");
+        tam(v, R.id.cp_k, (vert ? 14 : 15) * esc); tam(v, R.id.cp_s, 11 * esc);
+        v.setViewVisibility(R.id.cp_logo, (h < 110 || (vert && w < 150)) ? View.GONE : View.VISIBLE);
+        int[] colI = { R.id.cp_c0, R.id.cp_c1, R.id.cp_c2 }, crown = { R.id.cp_cr0, R.id.cp_cr1, R.id.cp_cr2 };
+        int[] av = { R.id.cp_av0, R.id.cp_av1, R.id.cp_av2 }, nm = { R.id.cp_nm0, R.id.cp_nm1, R.id.cp_nm2 }, pt = { R.id.cp_pt0, R.id.cp_pt1, R.id.cp_pt2 };
+        int[][] bl = { { R.id.cp_b01, R.id.cp_b02, R.id.cp_b03 }, { R.id.cp_b11, R.id.cp_b12, R.id.cp_b13 }, { R.id.cp_b21, R.id.cp_b22, R.id.cp_b23 } };
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(k[4]);
+            // ordem na tela: 2º à esquerda, 1º no centro, 3º à direita
+            int[] ordem = { 1, 0, 2 };
+            for (int i = 0; i < 3; i++) {
+                int q = ordem[i];
+                org.json.JSONObject o = q < a.length() ? a.optJSONObject(q) : null;
+                if (o == null) { v.setViewVisibility(colI[i], View.GONE); continue; }
+                int pos = Math.max(1, Math.min(3, o.optInt("p", q + 1)));
+                String nome = o.optString("n", "");
+                v.setViewVisibility(colI[i], View.VISIBLE);
+                v.setViewVisibility(crown[i], pos == 1 ? View.VISIBLE : View.GONE);
+                v.setTextViewText(av[i], nome.isEmpty() ? "?" : nome.substring(0, 1).toUpperCase(WidgetFmt.PT));
+                v.setInt(av[i], "setBackgroundResource", pos == 1 ? R.drawable.widget_avatar_ouro : R.drawable.widget_avatar);
+                v.setTextViewText(nm[i], nome);
+                v.setTextViewText(pt[i], o.optInt("t", 0) + " pts");
+                tam(v, nm[i], 12.5f * esc); tam(v, pt[i], 10 * esc);
+                for (int b = 0; b < 3; b++) {
+                    v.setViewVisibility(bl[i][b], b + 1 == pos ? View.VISIBLE : View.GONE);
+                    if (b + 1 == pos) { v.setTextViewText(bl[i][b], pos + "º"); }
+                }
+            }
+        } catch (Exception e) { /* sem pódio: fica só o título */ }
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("bolaof1://campeoes"));
         i.setPackage(c.getPackageName());
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

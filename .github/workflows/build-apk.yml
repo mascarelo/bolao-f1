@@ -253,7 +253,8 @@ jobs:
                   Integer pts = call.getInt("pontos");
                   getContext().getSharedPreferences("bolao_widget", android.content.Context.MODE_PRIVATE).edit()
                       .putString("camp_nome", nome).putInt("camp_ano", ano).putInt("camp_pts", pts == null ? 0 : pts)
-                      .putBoolean("camp_emp", Boolean.TRUE.equals(call.getBoolean("empate"))).apply();
+                      .putBoolean("camp_emp", Boolean.TRUE.equals(call.getBoolean("empate")))
+                      .putString("camp_podio", call.getArray("podio") == null ? "[]" : call.getArray("podio").toString()).apply();
                   call.resolve();
               }
 

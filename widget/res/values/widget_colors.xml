@@ -6,4 +6,6 @@
     <color name="wg_accent">#FFD9261C</color>
     <color name="wg_next">#1AD9261C</color>
     <color name="wg_ok">#FF1A8F4A</color>
+    <color name="wg_bar">#FFE9E7EC</color>
+    <color name="wg_ouro_tx">#FF3B2A00</color>
 </resources>
