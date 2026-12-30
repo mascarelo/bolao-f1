@@ -49,13 +49,15 @@ public abstract class WidgetBase extends AppWidgetProvider {
         v.setTextViewText(R.id.cp_s, "🏆 " + k[0] + " · " + k[2] + " pontos");
         tam(v, R.id.cp_k, (vert ? 14 : 15) * esc); tam(v, R.id.cp_s, 11 * esc);
         v.setViewVisibility(R.id.cp_logo, (h < 110 || (vert && w < 150)) ? View.GONE : View.VISIBLE);
-        int[] colI = { R.id.cp_c0, R.id.cp_c1, R.id.cp_c2 }, crown = { R.id.cp_cr0, R.id.cp_cr1, R.id.cp_cr2 };
-        int[] av = { R.id.cp_av0, R.id.cp_av1, R.id.cp_av2 }, nm = { R.id.cp_nm0, R.id.cp_nm1, R.id.cp_nm2 }, pt = { R.id.cp_pt0, R.id.cp_pt1, R.id.cp_pt2 };
-        int[][] bl = { { R.id.cp_b01, R.id.cp_b02, R.id.cp_b03 }, { R.id.cp_b11, R.id.cp_b12, R.id.cp_b13 }, { R.id.cp_b21, R.id.cp_b22, R.id.cp_b23 } };
+        int[] colI = { R.id.cp_c0, R.id.cp_c1, R.id.cp_c2 };
+        int[][] X = { { R.id.cp_x01, R.id.cp_x02, R.id.cp_x03 }, { R.id.cp_x11, R.id.cp_x12, R.id.cp_x13 }, { R.id.cp_x21, R.id.cp_x22, R.id.cp_x23 } };
+        int[][] AV = { { R.id.cp_av01, R.id.cp_av02, R.id.cp_av03 }, { R.id.cp_av11, R.id.cp_av12, R.id.cp_av13 }, { R.id.cp_av21, R.id.cp_av22, R.id.cp_av23 } };
+        int[][] NM = { { R.id.cp_nm01, R.id.cp_nm02, R.id.cp_nm03 }, { R.id.cp_nm11, R.id.cp_nm12, R.id.cp_nm13 }, { R.id.cp_nm21, R.id.cp_nm22, R.id.cp_nm23 } };
+        int[][] PT = { { R.id.cp_pt01, R.id.cp_pt02, R.id.cp_pt03 }, { R.id.cp_pt11, R.id.cp_pt12, R.id.cp_pt13 }, { R.id.cp_pt21, R.id.cp_pt22, R.id.cp_pt23 } };
+        int[][] BL = { { R.id.cp_bl01, R.id.cp_bl02, R.id.cp_bl03 }, { R.id.cp_bl11, R.id.cp_bl12, R.id.cp_bl13 }, { R.id.cp_bl21, R.id.cp_bl22, R.id.cp_bl23 } };
         try {
             org.json.JSONArray a = new org.json.JSONArray(k[4]);
-            // ordem na tela: 2º à esquerda, 1º no centro, 3º à direita
-            int[] ordem = { 1, 0, 2 };
+            int[] ordem = { 1, 0, 2 }; // na tela: 2º à esquerda, 1º no centro, 3º à direita
             for (int i = 0; i < 3; i++) {
                 int q = ordem[i];
                 org.json.JSONObject o = q < a.length() ? a.optJSONObject(q) : null;
@@ -63,16 +65,13 @@ public abstract class WidgetBase extends AppWidgetProvider {
                 int pos = Math.max(1, Math.min(3, o.optInt("p", q + 1)));
                 String nome = o.optString("n", "");
                 v.setViewVisibility(colI[i], View.VISIBLE);
-                v.setViewVisibility(crown[i], pos == 1 ? View.VISIBLE : View.GONE);
-                v.setTextViewText(av[i], nome.isEmpty() ? "?" : nome.substring(0, 1).toUpperCase(WidgetFmt.PT));
-                v.setInt(av[i], "setBackgroundResource", pos == 1 ? R.drawable.widget_avatar_ouro : R.drawable.widget_avatar);
-                v.setTextViewText(nm[i], nome);
-                v.setTextViewText(pt[i], o.optInt("t", 0) + " pts");
-                tam(v, nm[i], 12.5f * esc); tam(v, pt[i], 10 * esc);
-                for (int b = 0; b < 3; b++) {
-                    v.setViewVisibility(bl[i][b], b + 1 == pos ? View.VISIBLE : View.GONE);
-                    if (b + 1 == pos) { v.setTextViewText(bl[i][b], pos + "º"); }
-                }
+                for (int s = 0; s < 3; s++) v.setViewVisibility(X[i][s], s + 1 == pos ? View.VISIBLE : View.GONE);
+                int s = pos - 1;
+                v.setTextViewText(AV[i][s], nome.isEmpty() ? "?" : nome.substring(0, 1).toUpperCase(WidgetFmt.PT));
+                v.setTextViewText(NM[i][s], nome);
+                v.setTextViewText(PT[i][s], o.optInt("t", 0) + " pts");
+                v.setTextViewText(BL[i][s], pos + "º");
+                tam(v, NM[i][s], 13.5f * esc); tam(v, PT[i][s], 10.5f * esc); tam(v, BL[i][s], 13 * esc);
             }
         } catch (Exception e) { /* sem pódio: fica só o título */ }
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("bolaof1://campeoes"));
